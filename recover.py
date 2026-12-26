@@ -664,9 +664,10 @@ def try_addr(addr, expect_count=0):
     print(f"  addr {addr}: pairs_pre_cutoff={len(pairs)} sigstats={SIGSTATS}", flush=True)
     if len(pairs) < min_samples_for(6):
         return res
+    samples = 64 if len(pairs) >= 64 else len(pairs)
     found = None
     try:
-        found = recover_with_windows(pairs, bits=6, lsb=True, samples=52, attempts=2, seed=113, bkz_block=30, bkz_loops=8)
+        found = recover_with_windows(pairs, bits=6, lsb=True, samples=samples, attempts=4, seed=113, bkz_block=30, bkz_loops=8)
     except Exception as e:
         import traceback; traceback.print_exc()
         res["err"] = "lattice " + str(e)[:100]
@@ -703,6 +704,14 @@ if __name__ == "__main__":
     import multiprocessing as mp
     print("start", _time.ctime(), "fpylll", __import__("fpylll").__version__, flush=True)
     out = []
+    try:
+        _prev = _json.load(open("recovered.json"))
+        _doneaddr = {x["addr"] for x in _prev}
+        out = list(_prev)
+        CANDIDATES = [c for c in CANDIDATES if c["addr"] not in _doneaddr]
+        print("resumed", len(out), "done, left", len(CANDIDATES), flush=True)
+    except Exception:
+        pass
     with mp.Pool(4) as pool:
         for r in pool.imap_unordered(_work_one, CANDIDATES):
             out.append(r)
