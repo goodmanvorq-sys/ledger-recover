@@ -1,6 +1,5 @@
 name: ledger-recover
 on:
-  push:
   workflow_dispatch:
 jobs:
   run:
