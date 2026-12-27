@@ -1,22 +1,27 @@
-import json, sys, importlib.util, random
+import importlib.util
 
 spec = importlib.util.spec_from_file_location("rec", "recover.py")
 rec = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rec)
-N = rec.CURVE_N
 
-rng = random.Random(7)
-d = rng.randrange(1, N)
-pairs = []
-for _ in range(64):
-    u = rng.randrange(0, 1 << 250)
-    k = (u << 6) | 1
-    if rng.random() < 0.5:
-        k = N - k
-    e = rng.randrange(1, N)
-    pairs.append((e, (k + e * d) % N))
-res = rec.recover_private_key(pairs, bits=6, lsb=True, bkz_block=30, bkz_loops=8)
-print("SYNTH_OK", res is not None and res[0] == d, flush=True)
-if res:
-    print("SYNTH_CAND", "%064x" % res[0], "true", "%064x" % d, flush=True)
-print("DIAG3_DONE", flush=True)
+SUSPECTS = [
+    "bc1p40qw8plzksr7ndk0wfuqv3n37qarhqt5auxgtye79teg0euly4dqqw2rqs",
+    "bc1putugc549nue00ur5twhk9ejmpgw0qjshqsywfcq8jss24pefxn7ss5986x",
+]
+
+for addr in SUSPECTS:
+    rows = rec.collect_pairs(addr)
+    pairs = [(r[0], r[1]) for r in rows]
+    print("=== MOD64TEST", addr, "pairs", len(pairs), flush=True)
+    scores = []
+    for dm in range(64):
+        cnt = 0
+        for e, s in pairs:
+            if ((s - e * dm) % 64) in (0, 1):
+                cnt += 1
+        scores.append((cnt, dm))
+    scores.sort(reverse=True)
+    print("top dmod:", scores[:8], flush=True)
+    best = scores[0][1]
+    print("best dmod", best, "matched", scores[0][0], "of", len(pairs), flush=True)
+print("MOD64_DONE", flush=True)
