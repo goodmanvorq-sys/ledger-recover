@@ -215,10 +215,16 @@ def verify_candidate(pairs: Sequence[Pair], candidate: int, bits: int,
     """Check that every pair is consistent with the leaked-bit pattern."""
     mask = (1 << bits) - 1
     bound = 1 << (256 - bits)
+    inv = pow(2, -bits, CURVE_N)
     for e, s in pairs:
         k = (s - e * candidate) % CURVE_N
         if lsb:
-            if (k & mask) and (((-k) % CURVE_N) & mask):
+            # Strong check: after scaling by 2^-bits and centering, the
+            # nonce must lie in the small interval (|v| < 2^(256-bits)).
+            # The weak mod-2^bits test accepts any d congruent to the true
+            # key mod 2^bits, which causes false candidate short-circuits.
+            v = center_mod((k * inv) % CURVE_N)
+            if abs(v) > bound:
                 return False
         elif abs(center_mod(k)) >= bound:
             return False
@@ -665,9 +671,10 @@ def try_addr(addr, expect_count=0):
     if len(pairs) < min_samples_for(6):
         return res
     samples = 64 if len(pairs) >= 64 else len(pairs)
+    attempts = 2
     found = None
     try:
-        found = recover_with_windows(pairs, bits=6, lsb=True, samples=samples, attempts=4, seed=113, bkz_block=30, bkz_loops=8)
+        found = recover_with_windows(pairs, bits=6, lsb=True, samples=samples, attempts=attempts, seed=113, bkz_block=30, bkz_loops=8)
     except Exception as e:
         import traceback; traceback.print_exc()
         res["err"] = "lattice " + str(e)[:100]
