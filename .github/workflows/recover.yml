@@ -1,6 +1,9 @@
 name: ledger-recover
 on:
   push:
+    paths:
+      - "candidates.json"
+      - "recover.py"
   workflow_dispatch:
 jobs:
   run:

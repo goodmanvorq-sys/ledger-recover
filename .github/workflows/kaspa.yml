@@ -1,0 +1,25 @@
+name: kaspa-solve
+on:
+  push:
+    paths:
+      - "kaspa_solve.py"
+      - "kaspa_pairs.jsonl"
+      - ".github/workflows/kaspa.yml"
+  workflow_dispatch:
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q cysignals fpylll
+      - name: run
+        run: python kaspa_solve.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kaspa-out
+          path: kaspa_recovered.json
